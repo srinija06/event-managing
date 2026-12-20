@@ -27,6 +27,16 @@ Create the `event_management` database in MySQL before migration:
 CREATE DATABASE event_management CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-Set `EMAIL_BACKEND` to `django.core.mail.backends.smtp.EmailBackend` and configure SMTP settings in `event_management/settings.py` for production email delivery. The default development backend prints confirmation emails to the console.
+Booking confirmation emails are sent after a successful payment. The default development backend prints messages to the console. For actual delivery, set these variables in the process environment or in the root `.env` file:
 
-The configured payment flow is simulated: it creates a successful payment and transaction record without contacting an external gateway.
+```dotenv
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.example.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=your-smtp-username
+EMAIL_HOST_PASSWORD=your-smtp-password
+EMAIL_USE_TLS=True
+DEFAULT_FROM_EMAIL=events@example.com
+```
+
+Use the SMTP host, port, credentials, and TLS/SSL mode provided by your mail service. Keep real credentials out of source control. The configured payment flow is simulated: it creates a successful payment and transaction record without contacting an external gateway.

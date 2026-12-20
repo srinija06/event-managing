@@ -1,4 +1,5 @@
 from decimal import Decimal
+from html import escape
 import uuid
 from datetime import datetime
 
@@ -409,14 +410,27 @@ def event_detail(request, pk):
     })
 
 
-@role_required('customer')
-def booking_create(request, pk):
-    event = get_object_or_404(Event, pk=pk, status=Event.Status.APPROVED)
-    event_datetime = timezone.make_aware(
+def _event_datetime(event):
+    return timezone.make_aware(
         datetime.combine(event.date, event.time),
         timezone.get_current_timezone(),
     )
-    if timezone.now() >= event_datetime:
+
+
+def _payment_block_reason(booking, now=None):
+    if booking.event.status != Event.Status.APPROVED:
+        return 'This event is no longer approved for payment.'
+    if (now or timezone.now()) >= _event_datetime(booking.event):
+        return 'This event has already started and can no longer be paid for.'
+    if booking.quantity > booking.event.available_tickets:
+        return 'Tickets are no longer available.'
+    return None
+
+
+@role_required('customer')
+def booking_create(request, pk):
+    event = get_object_or_404(Event, pk=pk, status=Event.Status.APPROVED)
+    if timezone.now() >= _event_datetime(event):
         messages.error(request, 'This event can no longer be booked.')
         return redirect('event_detail', pk=pk)
     if Booking.objects.filter(customer=request.user, event=event).exclude(status='cancelled').exists():
@@ -431,6 +445,11 @@ def booking_create(request, pk):
             else:
                 with transaction.atomic():
                     event = Event.objects.select_for_update().get(pk=event.pk)
+                    if Booking.objects.filter(
+                        customer=request.user, event=event,
+                    ).exclude(status=Booking.Status.CANCELLED).exists():
+                        messages.error(request, 'You already have an active booking for this event.')
+                        return redirect('customer_dashboard')
                     if quantity > event.available_tickets:
                         form.add_error('quantity', 'Not enough tickets are available.')
                     else:
@@ -448,19 +467,25 @@ def booking_create(request, pk):
 @role_required('customer')
 def payment(request, booking_id):
     booking = get_object_or_404(Booking, pk=booking_id, customer=request.user)
-    if booking.status != 'pending':
+    if booking.status != Booking.Status.PENDING:
+        return redirect('booking_history')
+    block_reason = _payment_block_reason(booking)
+    if block_reason:
+        messages.error(request, block_reason)
         return redirect('booking_history')
     if request.method == 'POST':
         with transaction.atomic():
-            locked_booking = Booking.objects.select_for_update().select_related('event').get(pk=booking.pk)
-            event = locked_booking.event
-            event = Event.objects.select_for_update().get(pk=event.pk)
-            if locked_booking.status == 'confirmed':
+            locked_booking = Booking.objects.select_for_update().get(pk=booking.pk)
+            if locked_booking.status != Booking.Status.PENDING:
                 return redirect('booking_history')
-            if locked_booking.quantity > event.available_tickets:
-                messages.error(request, 'Tickets are no longer available.')
-                locked_booking.status = 'cancelled'
-                locked_booking.save(update_fields=['status'])
+            event = Event.objects.select_for_update().get(pk=locked_booking.event_id)
+            locked_booking.event = event
+            block_reason = _payment_block_reason(locked_booking)
+            if block_reason:
+                messages.error(request, block_reason)
+                if block_reason == 'Tickets are no longer available.':
+                    locked_booking.status = Booking.Status.CANCELLED
+                    locked_booking.save(update_fields=['status'])
                 return redirect('booking_history')
             payment_obj = Payment.objects.create(
                 booking=locked_booking,
@@ -486,6 +511,12 @@ def payment(request, booking_id):
 @role_required('customer')
 def booking_history(request):
     bookings = Booking.objects.filter(customer=request.user).select_related('event')
+    now = timezone.now()
+    for booking in bookings:
+        booking.can_pay = (
+            booking.status == Booking.Status.PENDING
+            and _payment_block_reason(booking, now=now) is None
+        )
     return render(request, 'core/customer/bookings.html', {'bookings': bookings})
 
 
@@ -521,13 +552,18 @@ def download_ticket(request, booking_id):
         payment__status=Payment.Status.SUCCESSFUL,
     )
     transaction_id = getattr(getattr(booking, 'payment', None), 'transaction_id', 'N/A')
+    customer_name = escape(booking.customer.get_full_name() or booking.customer.username)
+    event_name = escape(booking.event.name)
+    event_date = escape(f'{booking.event.date} {booking.event.time}')
+    location = escape(booking.event.location)
+    transaction_id = escape(transaction_id)
     content = (
         '<html><body><h1>Event Ticket</h1>'
         f'<p>Booking ID: {booking.id}</p>'
-        f'<p>Customer: {booking.customer.get_full_name() or booking.customer.username}</p>'
-        f'<p>Event: {booking.event.name}</p>'
-        f'<p>Date: {booking.event.date} {booking.event.time}</p>'
-        f'<p>Location: {booking.event.location}</p>'
+        f'<p>Customer: {customer_name}</p>'
+        f'<p>Event: {event_name}</p>'
+        f'<p>Date: {event_date}</p>'
+        f'<p>Location: {location}</p>'
         f'<p>Tickets: {booking.quantity}</p>'
         f'<p>Transaction: {transaction_id}</p>'
         '</body></html>'
@@ -543,11 +579,7 @@ def add_review(request, booking_id):
         Booking, pk=booking_id, customer=request.user, status='confirmed',
         payment__status=Payment.Status.SUCCESSFUL,
     )
-    event_datetime = timezone.make_aware(
-        datetime.combine(booking.event.date, booking.event.time),
-        timezone.get_current_timezone(),
-    )
-    if timezone.now() <= event_datetime:
+    if timezone.now() <= _event_datetime(booking.event):
         messages.error(request, 'Reviews are allowed only after the event.')
         return redirect('booking_history')
     if Review.objects.filter(customer=request.user, event=booking.event).exists():

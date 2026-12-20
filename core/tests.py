@@ -1,6 +1,7 @@
 from datetime import date, time, timedelta
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -461,6 +462,10 @@ class EventManagementWorkflowTests(TestCase):
         self.assertEqual(booking.payment.status, Payment.Status.SUCCESSFUL)
         self.assertTrue(booking.payment.transaction_id.startswith('SIM-'))
         self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.customer.email])
+        self.assertEqual(mail.outbox[0].subject, 'Booking confirmation')
+        self.assertIn(event.name, mail.outbox[0].body)
+        self.assertIn(booking.payment.transaction_id, mail.outbox[0].body)
         self.assertEqual(self.client.get(reverse('booking_history')).status_code, 200)
         ticket = self.client.get(reverse('download_ticket', args=[booking.pk]))
         self.assertEqual(ticket.status_code, 200)
@@ -479,6 +484,116 @@ class EventManagementWorkflowTests(TestCase):
         self.assertEqual(Booking.objects.filter(customer=self.customer, event=event).count(), 1)
         pending = self.create_event(name='Not Approved', status=Event.Status.PENDING)
         self.assertEqual(self.client.post(reverse('booking_create', args=[pending.pk]), {'quantity': '1'}).status_code, 404)
+
+    def test_booking_creation_rechecks_for_an_active_booking_after_locking_event(self):
+        event = self.create_event()
+        self.login_as(self.customer)
+        original_filter = Booking.objects.filter
+        filter_calls = [0]
+
+        def filter_with_concurrent_booking(*args, **kwargs):
+            filter_calls[0] += 1
+            if filter_calls[0] == 2:
+                Booking.objects.create(
+                    customer=self.customer, event=event, quantity=1, total_amount='25.00',
+                )
+            return original_filter(*args, **kwargs)
+
+        with patch.object(Booking.objects, 'filter', side_effect=filter_with_concurrent_booking):
+            response = self.client.post(reverse('booking_create', args=[event.pk]), {'quantity': '1'})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(filter_calls[0], 2)
+        self.assertEqual(Booking.objects.filter(customer=self.customer, event=event).count(), 1)
+
+    def test_my_bookings_offers_pay_now_only_for_valid_pending_bookings(self):
+        valid_event = self.create_event(name='Payable Event')
+        pending_event = self.create_event(name='Unapproved Event', status=Event.Status.PENDING)
+        past_event = self.create_event(
+            name='Started Event', date=date.today() - timedelta(days=1),
+        )
+        sold_out_event = self.create_event(name='Sold Out Event', available_tickets=0)
+        for event in (valid_event, pending_event, past_event, sold_out_event):
+            Booking.objects.create(
+                customer=self.customer, event=event, quantity=1, total_amount='25.00',
+            )
+
+        self.login_as(self.customer)
+        response = self.client.get(reverse('booking_history'))
+        self.assertEqual(response.content.decode().count('>Pay Now</a>'), 1)
+        self.assertContains(response, reverse('payment', args=[Booking.objects.get(event=valid_event).pk]))
+
+    def test_payment_rejects_unapproved_or_started_events(self):
+        unapproved_event = self.create_event(name='Approval Revoked')
+        past_event = self.create_event(
+            name='Payment Too Late', date=date.today() - timedelta(days=1),
+        )
+        bookings = [
+            Booking.objects.create(
+                customer=self.customer, event=event, quantity=1, total_amount='25.00',
+            )
+            for event in (unapproved_event, past_event)
+        ]
+        unapproved_event.status = Event.Status.REJECTED
+        unapproved_event.save(update_fields=['status'])
+
+        self.login_as(self.customer)
+        for booking in bookings:
+            response = self.client.post(reverse('payment', args=[booking.pk]))
+            self.assertEqual(response.status_code, 302)
+            booking.refresh_from_db()
+            self.assertEqual(booking.status, Booking.Status.PENDING)
+            self.assertFalse(Payment.objects.filter(booking=booking).exists())
+
+    def test_payment_revalidates_approval_date_and_stock_inside_transaction(self):
+        cases = (
+            ('revoked', {'status': Event.Status.REJECTED}, Booking.Status.PENDING),
+            ('past', {'date': date.today() - timedelta(days=1)}, Booking.Status.PENDING),
+            ('sold-out', {'available_tickets': 0}, Booking.Status.CANCELLED),
+        )
+        self.login_as(self.customer)
+        for name, changes, expected_status in cases:
+            event = self.create_event(name=f'Revalidate {name}')
+            booking = Booking.objects.create(
+                customer=self.customer, event=event, quantity=1, total_amount='25.00',
+            )
+            original_select_for_update = Event.objects.select_for_update
+
+            def update_before_locked_read(*args, **kwargs):
+                Event.objects.filter(pk=event.pk).update(**changes)
+                return original_select_for_update(*args, **kwargs)
+
+            with patch.object(
+                Event.objects, 'select_for_update', side_effect=update_before_locked_read,
+            ):
+                response = self.client.post(reverse('payment', args=[booking.pk]))
+
+            self.assertEqual(response.status_code, 302)
+            booking.refresh_from_db()
+            self.assertEqual(booking.status, expected_status)
+            self.assertFalse(Payment.objects.filter(booking=booking).exists())
+
+    def test_downloaded_ticket_escapes_user_entered_html(self):
+        event = self.create_event(name='<script>alert("event")</script>', location='<img src=x onerror=alert(1)>')
+        self.customer.first_name = '<script>alert("customer")</script>'
+        self.customer.save(update_fields=['first_name'])
+        booking = Booking.objects.create(
+            customer=self.customer, event=event, quantity=1, total_amount='25.00',
+            status=Booking.Status.CONFIRMED,
+        )
+        Payment.objects.create(
+            booking=booking, amount='25.00', status=Payment.Status.SUCCESSFUL,
+            transaction_id='SIM-ESCAPE-TEST',
+        )
+        self.login_as(self.customer)
+
+        ticket = self.client.get(reverse('download_ticket', args=[booking.pk]))
+        content = ticket.content.decode()
+        self.assertEqual(ticket.status_code, 200)
+        self.assertNotIn('<script>', content)
+        self.assertNotIn('<img src=x', content)
+        self.assertIn('&lt;script&gt;', content)
+        self.assertIn('&lt;img src=x', content)
 
     def test_cancellation_restores_inventory_and_rejects_late_cancel(self):
         event = self.create_event()

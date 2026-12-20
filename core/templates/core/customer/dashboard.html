@@ -1,0 +1,33 @@
+{% extends "core/base.html" %}
+{% block title %}Customer Dashboard{% endblock %}
+{% block content %}
+<section class="dashboard-layout">
+<aside class="sidebar"><h2>Customer</h2><a class="active" href="{% url 'customer_dashboard' %}">Events</a><a href="{% url 'booking_history' %}">My Bookings</a></aside>
+<div class="dashboard-content"><h1>Customer Dashboard</h1>
+<form class="filter-bar" method="get">
+    <input aria-label="Search events by name" name="q" value="{{ request.GET.q }}" placeholder="Search events">
+    <select aria-label="Filter by category" name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.id }}" {% if request.GET.category == category.id|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select>
+    <input aria-label="Filter by date" type="date" name="date" value="{{ request.GET.date }}">
+    <input aria-label="Filter by location" name="location" value="{{ request.GET.location }}" placeholder="Location">
+    <button class="btn btn-primary" type="submit">Filter</button>
+</form>
+<div class="event-grid">
+{% for event in events %}
+<article class="event-card">
+    <a class="event-poster" href="{% url 'event_detail' event.pk %}" aria-label="View {{ event.name }}">
+        {% if event.poster %}<img src="{{ event.poster.url }}" alt="{{ event.name }} poster">{% else %}<div class="poster-placeholder"><span aria-hidden="true">✦</span><span>Event poster</span></div>{% endif %}
+    </a>
+    <div class="event-card-body">
+        <p class="event-category">{{ event.category.name }}</p>
+        <h3>{{ event.name }}</h3>
+        <p class="event-meta"><span aria-hidden="true">◷</span> {{ event.date }} · {{ event.time }}</p>
+        <p class="event-meta"><span aria-hidden="true">⌖</span> {{ event.location }}</p>
+        <div class="event-card-footer"><p class="event-price"><span>From</span><strong>{{ event.ticket_price }}</strong></p><a class="btn btn-primary card-action" href="{% url 'event_detail' event.pk %}">View event</a></div>
+    </div>
+</article>
+{% empty %}
+<div class="empty-state"><div class="empty-icon" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><rect x="7" y="11" width="34" height="30" rx="5"></rect><path d="M15 7v8M33 7v8M7 20h34M16 28h5M27 28h5M16 34h5"></path></svg></div><h3>No events to show just yet</h3><p>Try changing your filters or check back when more events are approved.</p></div>
+{% endfor %}
+</div>
+</div></section>
+{% endblock %}

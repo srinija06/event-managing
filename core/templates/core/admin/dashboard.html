@@ -1,0 +1,15 @@
+{% extends "core/admin/base.html" %}
+{% block admin_content %}
+<header class="admin-page-heading">
+    <div><p class="eyebrow">ADMINISTRATION</p><h1>Overview</h1><p>Platform activity at a glance.</p></div>
+</header>
+<div class="admin-stats-grid">
+    <article class="admin-stat-card"><span class="admin-stat-icon violet" aria-hidden="true">♙</span><div><p>Total Customers</p><strong>{{ customer_count }}</strong></div></article>
+    <article class="admin-stat-card"><span class="admin-stat-icon lavender" aria-hidden="true">◇</span><div><p>Total Organizers</p><strong>{{ organizer_count }}</strong></div></article>
+    <article class="admin-stat-card"><span class="admin-stat-icon blue" aria-hidden="true">▦</span><div><p>Total Events</p><strong>{{ event_count }}</strong></div></article>
+    <article class="admin-stat-card"><span class="admin-stat-icon green" aria-hidden="true">▣</span><div><p>Total Bookings</p><strong>{{ booking_count }}</strong></div></article>
+    <article class="admin-stat-card"><span class="admin-stat-icon orange" aria-hidden="true">◷</span><div><p>Pending Events</p><strong>{{ pending_event_count }}</strong></div></article>
+    <article class="admin-stat-card"><span class="admin-stat-icon green" aria-hidden="true">✓</span><div><p>Approved Events</p><strong>{{ approved_event_count }}</strong></div></article>
+    <article class="admin-stat-card"><span class="admin-stat-icon red" aria-hidden="true">×</span><div><p>Rejected Events</p><strong>{{ rejected_event_count }}</strong></div></article>
+</div>
+{% endblock %}

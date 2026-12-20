@@ -1,0 +1,30 @@
+{% extends "core/admin/base.html" %}
+{% block admin_content %}
+<header class="admin-page-heading">
+    <div><p class="eyebrow">EVENT MANAGEMENT</p><h1>All Events</h1><p>All events submitted by organizers, across every approval status.</p></div>
+</header>
+<section class="admin-panel">
+    <div class="admin-panel-heading"><h2>Event Directory</h2><span class="record-count">{{ events|length }} total</span></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Event</th><th>Organizer</th><th>Category</th><th>Date</th><th>Location</th><th>Ticket price</th><th>Availability</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for event in events %}
+                <tr>
+                    <td class="table-primary">{{ event.name }}</td>
+                    <td>{{ event.organizer.username }}</td>
+                    <td>{{ event.category.name }}</td>
+                    <td>{{ event.date|date:"M j, Y" }}</td>
+                    <td>{{ event.location }}</td>
+                    <td>{{ event.ticket_price }}</td>
+                    <td>{{ event.available_tickets }} / {{ event.total_tickets }}</td>
+                    <td><span class="status {{ event.status }}">{{ event.get_status_display }}</span></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="8"><div class="table-empty"><span class="empty-small-icon" aria-hidden="true">▦</span><strong>No events available.</strong><span>Organizer-created events will appear here.</span></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

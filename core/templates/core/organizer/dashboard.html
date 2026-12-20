@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% block title %}Organizer Dashboard{% endblock %}
+{% block content %}
+<section class="dashboard-layout">
+<aside class="sidebar"><h2>Organizer</h2><a class="active" href="{% url 'organizer_dashboard' %}">Overview</a><a href="{% url 'event_create' %}">Create Event</a></aside>
+<div class="dashboard-content"><h1>Organizer Dashboard</h1>
+<div class="stats-grid"><article class="stat-card"><span>Events</span><strong>{{ event_count }}</strong></article><article class="stat-card"><span>Tickets Sold</span><strong>{{ ticket_count }}</strong></article><article class="stat-card"><span>Revenue</span><strong>{{ revenue }}</strong></article></div>
+<h2>My Events</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th>Available</th><th>Actions</th></tr></thead><tbody>
+{% for event in events %}<tr><td>{{ event.name }}</td><td><span class="status {{ event.status }}">{{ event.status|title }}</span></td><td>{{ event.available_tickets }} / {{ event.total_tickets }}</td><td><a class="btn btn-secondary" href="{% url 'event_update' event.pk %}">Edit</a> <a class="btn btn-secondary" href="{% url 'availability_update' event.pk %}">Availability</a> <a class="btn btn-danger" href="{% url 'event_delete' event.pk %}">Delete</a></td></tr>{% endfor %}</tbody></table></div>
+<h2>Customer Bookings</h2><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Event</th><th>Quantity</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+{% for booking in bookings %}<tr><td>{{ booking.customer.username }}</td><td>{{ booking.event.name }}</td><td>{{ booking.quantity }}</td><td>{{ booking.total_amount }}</td><td><span class="status {{ booking.status }}">{{ booking.status|title }}</span></td></tr>{% endfor %}</tbody></table></div></div></section>
+{% endblock %}

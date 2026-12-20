@@ -1,0 +1,44 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Event Management{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/general.css' %}">
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'css/events.css' %}">
+    <link rel="stylesheet" href="{% static 'css/forms.css' %}">
+    <link rel="stylesheet" href="{% static 'css/responsive.css' %}">
+</head>
+<body>
+{% block navigation %}
+<header class="topbar">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark">E</span><span>Event<span class="brand-light">Flow</span></span></a>
+    <nav class="top-nav" aria-label="Main navigation">
+        <a class="{% if request.resolver_match.url_name == 'event_list' or request.resolver_match.url_name == 'home' %}current{% endif %}" href="{% url 'event_list' %}">Events</a>
+        {% if user.is_authenticated %}
+            <a class="{% if 'dashboard' in request.resolver_match.url_name %}current{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary">Logout</button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}">Login</a>
+            <a href="{% url 'register' role='customer' %}" class="btn btn-primary">Register</a>
+        {% endif %}
+    </nav>
+</header>
+{% endblock %}
+<main class="site-main">
+    {% if messages %}
+    <div class="messages" aria-live="polite">
+        {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+<footer class="footer"><span>EventFlow</span><span>Discover moments worth remembering.</span></footer>
+</body>
+</html>

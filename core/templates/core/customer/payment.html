@@ -1,0 +1,3 @@
+{% extends "core/base.html" %}
+{% block title %}Payment{% endblock %}
+{% block content %}<section class="form-page"><form class="form-card" method="post">{% csrf_token %}<h1>Payment</h1><dl class="payment-summary"><dt>Event</dt><dd>{{ booking.event.name }}</dd><dt>Tickets</dt><dd>{{ booking.quantity }}</dd><dt>Total amount</dt><dd>{{ booking.total_amount }}</dd><dt>Status</dt><dd>Pending</dd></dl><p>This project uses a simulated payment. No real payment is processed.</p><div class="form-actions"><button class="btn btn-success">Pay Now</button><a class="btn btn-secondary" href="{% url 'booking_history' %}">Cancel</a></div></form></section>{% endblock %}

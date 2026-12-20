@@ -1,0 +1,41 @@
+{% extends "core/base.html" %}
+{% block title %}{{ page_title }} · Admin{% endblock %}
+{% block navigation %}
+<header class="topbar admin-topbar">
+    <a class="brand" href="{% url 'admin_dashboard' %}">
+        <span class="brand-mark">E</span>
+        <span>Event<span class="brand-light">Flow</span></span>
+        <span class="admin-brand-label">ADMIN</span>
+    </a>
+    <div class="admin-top-actions">
+        <div class="admin-identity">
+            <span class="admin-avatar" aria-hidden="true">{{ request.user.username|first|upper }}</span>
+            <span><strong>{{ request.user.username }}</strong><small>Administrator</small></span>
+        </div>
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary">Logout</button>
+        </form>
+    </div>
+</header>
+{% endblock %}
+{% block content %}
+<div class="dashboard-layout admin-layout">
+    <aside class="sidebar admin-sidebar">
+        <p class="admin-sidebar-heading">ADMINISTRATION</p>
+        <nav aria-label="Admin navigation">
+            <a class="{% if active_page == 'overview' %}active{% endif %}" href="{% url 'admin_dashboard' %}"><span class="admin-nav-icon" aria-hidden="true">⌂</span>Overview</a>
+            <a class="{% if active_page == 'customers' %}active{% endif %}" href="{% url 'admin_customers' %}"><span class="admin-nav-icon" aria-hidden="true">♙</span>Customers</a>
+            <a class="{% if active_page == 'organizers' %}active{% endif %}" href="{% url 'admin_organizers' %}"><span class="admin-nav-icon" aria-hidden="true">◇</span>Organizers</a>
+            <a class="{% if active_page == 'approvals' %}active{% endif %}" href="{% url 'admin_event_approvals' %}"><span class="admin-nav-icon" aria-hidden="true">✓</span>Event Approvals</a>
+            <a class="{% if active_page == 'events' %}active{% endif %}" href="{% url 'admin_events' %}"><span class="admin-nav-icon" aria-hidden="true">▦</span>All Events</a>
+            <a class="{% if active_page == 'categories' %}active{% endif %}" href="{% url 'admin_categories' %}"><span class="admin-nav-icon" aria-hidden="true">▤</span>Categories</a>
+            <a class="{% if active_page == 'bookings' %}active{% endif %}" href="{% url 'admin_bookings' %}"><span class="admin-nav-icon" aria-hidden="true">▣</span>Bookings</a>
+            <a class="{% if active_page == 'payments' %}active{% endif %}" href="{% url 'admin_payments' %}"><span class="admin-nav-icon" aria-hidden="true">$</span>Payments</a>
+        </nav>
+    </aside>
+    <section class="dashboard-content admin-content">
+        {% block admin_content %}{% endblock %}
+    </section>
+</div>
+{% endblock %}

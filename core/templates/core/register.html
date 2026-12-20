@@ -1,0 +1,28 @@
+{% extends "core/base.html" %}
+{% block title %}{{ role }} Registration{% endblock %}
+{% block content %}
+<section class="auth-page">
+    <form class="auth-card" method="post">
+        {% csrf_token %}
+        <div class="auth-mark" aria-hidden="true">E</div>
+        <p class="eyebrow">JOIN THE COMMUNITY</p>
+        <h1>Create your {{ role|lower }} account</h1>
+        <p class="auth-description">A few details and you’ll be ready to get started.</p>
+        <div class="role-switch" aria-label="Choose account type">
+            <a class="{% if role == 'Customer' %}selected{% endif %}" href="{% url 'register' role='customer' %}">Customer</a>
+            <a class="{% if role == 'Organizer' %}selected{% endif %}" href="{% url 'register' role='organizer' %}">Organizer</a>
+        </div>
+        {% for field in form %}
+        <div class="field">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<div class="field-help">{{ field.help_text|safe }}</div>{% endif %}
+            {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        {% for error in form.non_field_errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        <button class="btn btn-primary auth-submit" type="submit">Create account</button>
+        <p class="auth-switch">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+    </form>
+</section>
+{% endblock %}

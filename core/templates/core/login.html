@@ -1,0 +1,33 @@
+{% extends "core/base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<section class="auth-page">
+    <form class="auth-card" method="post">
+        {% csrf_token %}
+        <div class="auth-mark" aria-hidden="true">E</div>
+        <p class="eyebrow">WELCOME BACK</p>
+        <h1>Sign in to your account</h1>
+        <p class="auth-description">Continue to discover and manage your events.</p>
+        <div class="field">
+            <label for="role">Account type</label>
+            <select id="role" name="role" required>
+                <option value="" selected disabled>Select your account type</option>
+                <option value="admin">Admin</option>
+                <option value="organizer">Organizer</option>
+                <option value="customer">Customer</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username" placeholder="Enter your username" required>
+        </div>
+        <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+        </div>
+        <button class="btn btn-primary auth-submit" type="submit">Sign in</button>
+        <p class="auth-switch">New to Event Management? <a href="{% url 'register' role='customer' %}">Create an account</a></p>
+        <p class="auth-role-links">Organizing events? <a href="{% url 'register' role='organizer' %}">Register as an organizer</a></p>
+    </form>
+</section>
+{% endblock %}

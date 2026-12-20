@@ -1,0 +1,71 @@
+{% extends "core/base.html" %}
+{% block title %}Discover Events{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-content">
+        <span class="hero-kicker">MAKE ROOM FOR A GOOD TIME</span>
+        <h1>Discover Your Next Experience</h1>
+        <p>Find memorable events, explore what’s happening around you, and book your next great day out.</p>
+        <form class="hero-search" method="get" action="{% url 'event_list' %}">
+            <label class="sr-only" for="event-search">Search events by name</label>
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="event-search" name="q" value="{{ request.GET.q }}" placeholder="What kind of event are you looking for?">
+            <button class="btn btn-primary" type="submit">Search events</button>
+        </form>
+    </div>
+</section>
+<section class="page-section home-events">
+    <div class="section-heading">
+        <div><p class="eyebrow">FIND YOUR NEXT FAVORITE</p><h2>Explore events</h2></div>
+        <p>Choose a category, date, or location to narrow your search.</p>
+    </div>
+    <form class="filter-panel" method="get" action="{% url 'event_list' %}">
+        <input type="hidden" name="q" value="{{ request.GET.q }}">
+        <div class="filter-field">
+            <label for="category-filter">Category</label>
+            <select id="category-filter" name="category">
+                <option value="">All categories</option>
+                {% for category in categories %}
+                <option value="{{ category.id }}" {% if request.GET.category == category.id|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-field">
+            <label for="date-filter">Date</label>
+            <input id="date-filter" type="date" name="date" value="{{ request.GET.date }}">
+        </div>
+        <div class="filter-field">
+            <label for="location-filter">Location</label>
+            <input id="location-filter" name="location" value="{{ request.GET.location }}" placeholder="Any location">
+        </div>
+        <button class="btn btn-primary filter-button" type="submit">Apply filters</button>
+    </form>
+    <div class="event-grid">
+        {% for event in events %}
+        <article class="event-card">
+            <a class="event-poster" href="{% url 'event_detail' event.pk %}" aria-label="View {{ event.name }}">
+                {% if event.poster %}<img src="{{ event.poster.url }}" alt="{{ event.name }} poster">{% else %}<div class="poster-placeholder"><span aria-hidden="true">✦</span><span>Event poster</span></div>{% endif %}
+            </a>
+            <div class="event-card-body">
+                <p class="event-category">{{ event.category.name }}</p>
+                <h3>{{ event.name }}</h3>
+                <p class="event-meta"><span aria-hidden="true">◷</span> {{ event.date }} · {{ event.time }}</p>
+                <p class="event-meta"><span aria-hidden="true">⌖</span> {{ event.location }}</p>
+                <div class="event-card-footer">
+                    <p class="event-price"><span>From</span><strong>{{ event.ticket_price }}</strong></p>
+                    <a class="btn btn-primary card-action" href="{% url 'event_detail' event.pk %}">View event</a>
+                </div>
+            </div>
+        </article>
+        {% empty %}
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" role="presentation"><rect x="7" y="11" width="34" height="30" rx="5"></rect><path d="M15 7v8M33 7v8M7 20h34M16 28h5M27 28h5M16 34h5"></path></svg>
+            </div>
+            <h3>No events to show just yet</h3>
+            <p>There aren’t any approved events matching your search. Try another filter or check back soon.</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

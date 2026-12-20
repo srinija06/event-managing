@@ -1,0 +1,3 @@
+{% extends "core/base.html" %}
+{% block title %}Manage Availability{% endblock %}
+{% block content %}<section class="form-page"><form class="form-card" method="post">{% csrf_token %}<h1>Manage Availability</h1><p>{{ event.name }} — {{ sold }} tickets sold</p><label for="total_tickets">Total tickets</label><input id="total_tickets" name="total_tickets" type="number" min="{{ sold }}" value="{{ event.total_tickets }}" required><div class="form-actions"><button class="btn btn-primary">Update</button><a class="btn btn-secondary" href="{% url 'organizer_dashboard' %}">Cancel</a></div></form></section>{% endblock %}

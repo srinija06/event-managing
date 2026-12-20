@@ -1,0 +1,12 @@
+{% extends "core/admin/base.html" %}
+{% block admin_content %}
+<header class="admin-page-heading"><div><p class="eyebrow">EVENT CONFIGURATION</p><h1>Delete Category</h1><p>Confirm this action before removing the category.</p></div></header>
+<section class="form-page admin-form-page">
+    <form class="form-card" method="post">
+        {% csrf_token %}
+        <h2>Delete "{{ object.name }}"?</h2>
+        <p>Categories currently used by events cannot be deleted. Existing events and records will not be removed.</p>
+        <div class="form-actions"><button class="btn btn-danger" type="submit">Confirm Delete</button><a class="btn btn-secondary" href="{% url 'admin_categories' %}">Keep Category</a></div>
+    </form>
+</section>
+{% endblock %}

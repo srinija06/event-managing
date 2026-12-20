@@ -1,0 +1,39 @@
+{% extends "core/admin/base.html" %}
+{% block admin_content %}
+<header class="admin-page-heading">
+    <div><p class="eyebrow">EVENT MANAGEMENT</p><h1>Event Approvals</h1><p>Review events submitted by organizers.</p></div>
+</header>
+<div class="approval-list">
+{% for event in events %}
+    <article class="approval-card">
+        {% if event.poster %}
+            <img class="approval-poster" src="{{ event.poster.url }}" alt="{{ event.name }} poster">
+        {% else %}
+            <div class="approval-poster poster-placeholder"><span aria-hidden="true">▦</span><span>No poster uploaded</span></div>
+        {% endif %}
+        <div class="approval-content">
+            <div class="approval-title"><div><p class="event-category">{{ event.category.name }}</p><h2>{{ event.name }}</h2></div><span class="status pending">Pending</span></div>
+            <p class="approval-description">{{ event.description }}</p>
+            <dl class="approval-details">
+                <div><dt>Organizer</dt><dd>{{ event.organizer.username }}</dd></div>
+                <div><dt>Date &amp; time</dt><dd>{{ event.date|date:"M j, Y" }} · {{ event.time|time:"g:i A" }}</dd></div>
+                <div><dt>Location</dt><dd>{{ event.location }}</dd></div>
+                <div><dt>Ticket price</dt><dd>{{ event.ticket_price }}</dd></div>
+                <div><dt>Availability</dt><dd>{{ event.available_tickets }} of {{ event.total_tickets }}</dd></div>
+                <div><dt>Approval status</dt><dd><span class="status pending">{{ event.get_status_display }}</span></dd></div>
+            </dl>
+            <div class="approval-actions">
+                <form method="post" action="{% url 'event_status' event.pk 'approved' %}">{% csrf_token %}<button class="btn btn-success" type="submit">Approve Event</button></form>
+                <form method="post" action="{% url 'event_status' event.pk 'rejected' %}">{% csrf_token %}<button class="btn btn-danger" type="submit">Reject Event</button></form>
+            </div>
+        </div>
+    </article>
+{% empty %}
+    <div class="empty-state admin-empty-state">
+        <div class="empty-icon" aria-hidden="true"><span>✓</span></div>
+        <h3>No pending events for approval</h3>
+        <p>New organizer submissions will appear here for review.</p>
+    </div>
+{% endfor %}
+</div>
+{% endblock %}

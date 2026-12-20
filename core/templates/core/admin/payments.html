@@ -1,0 +1,29 @@
+{% extends "core/admin/base.html" %}
+{% block admin_content %}
+<header class="admin-page-heading">
+    <div><p class="eyebrow">PAYMENT MANAGEMENT</p><h1>Payments</h1><p>Review transactions recorded by the existing payment flow.</p></div>
+</header>
+<section class="admin-panel">
+    <div class="admin-panel-heading"><h2>Payment Transactions</h2><span class="record-count">{{ payments|length }} total</span></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Transaction reference</th><th>Customer</th><th>Booking</th><th>Event</th><th>Amount</th><th>Payment date</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for payment in payments %}
+                <tr>
+                    <td class="table-primary">{{ payment.transaction_id }}</td>
+                    <td>{{ payment.booking.customer.username }}</td>
+                    <td>#{{ payment.booking_id }}</td>
+                    <td>{{ payment.booking.event.name }}</td>
+                    <td>{{ payment.amount }}</td>
+                    <td>{{ payment.created_at|date:"M j, Y, g:i A" }}</td>
+                    <td><span class="status {{ payment.status }}">{{ payment.get_status_display }}</span></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7"><div class="table-empty"><span class="empty-small-icon" aria-hidden="true">$</span><strong>No payment transactions found.</strong><span>Recorded payments will appear here.</span></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

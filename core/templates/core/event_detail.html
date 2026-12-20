@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+{% block title %}{{ event.name }}{% endblock %}
+{% block content %}
+<section class="page-section event-detail">
+    <div class="detail-layout">
+        {% if event.poster %}<img class="detail-poster" src="{{ event.poster.url }}" alt="{{ event.name }} poster">{% else %}<div class="poster-placeholder detail-poster">No poster</div>{% endif %}
+        <div class="detail-info">
+            <h1>{{ event.name }}</h1>
+            <p><strong>Category:</strong> {{ event.category.name }}</p>
+            <p><strong>Date:</strong> {{ event.date }}</p>
+            <p><strong>Time:</strong> {{ event.time }}</p>
+            <p><strong>Location:</strong> {{ event.location }}</p>
+            <p><strong>Ticket price:</strong> {{ event.ticket_price }}</p>
+            <p><strong>Available tickets:</strong> {{ event.available_tickets }}</p>
+            <p>{{ event.description }}</p>
+            {% if user.is_authenticated and user.role == 'customer' %}
+                <a class="btn btn-primary" href="{% url 'booking_create' event.pk %}">Book Tickets</a>
+            {% elif not user.is_authenticated %}
+                <a class="btn btn-primary" href="{% url 'login' %}">Login to Book</a>
+            {% endif %}
+        </div>
+    </div>
+    <section class="reviews">
+        <h2>Ratings and Reviews</h2>
+        {% for review in reviews %}
+        <article class="review"><strong>{{ review.customer.username }}</strong> — {{ review.rating }}/5<p>{{ review.comment }}</p></article>
+        {% empty %}<p>No reviews yet.</p>{% endfor %}
+    </section>
+</section>
+{% endblock %}

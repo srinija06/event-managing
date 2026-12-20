@@ -1,0 +1,12 @@
+{% extends "core/admin/base.html" %}
+{% block admin_content %}
+<header class="admin-page-heading"><div><p class="eyebrow">EVENT CONFIGURATION</p><h1>{% if category %}Edit Category{% else %}Add Category{% endif %}</h1><p>Keep event categories consistent for organizers and customers.</p></div></header>
+<section class="form-page admin-form-page">
+    <form class="form-card" method="post">
+        {% csrf_token %}
+        <h2>Category details</h2>
+        {{ form.as_p }}
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save Category</button><a class="btn btn-secondary" href="{% url 'admin_categories' %}">Cancel</a></div>
+    </form>
+</section>
+{% endblock %}

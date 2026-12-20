@@ -1,0 +1,27 @@
+{% extends "core/admin/base.html" %}
+{% block admin_content %}
+<header class="admin-page-heading">
+    <div><p class="eyebrow">ACCOUNT MANAGEMENT</p><h1>Organizers</h1><p>View and manage event organizer accounts.</p></div>
+</header>
+<section class="admin-panel">
+    <div class="admin-panel-heading"><h2>Registered Organizers</h2><span class="record-count">{{ accounts|length }} total</span></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Username</th><th>Email address</th><th>Role</th><th>Account status</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for account in accounts %}
+                <tr>
+                    <td class="table-primary">{{ account.username }}</td>
+                    <td>{{ account.email|default:"—" }}</td>
+                    <td>Organizer</td>
+                    <td><span class="status {% if account.is_blocked %}blocked{% else %}active{% endif %}">{% if account.is_blocked %}Blocked{% else %}Active{% endif %}</span></td>
+                    <td><form method="post" action="{% url 'toggle_user' account.pk %}">{% csrf_token %}<button class="btn {% if account.is_blocked %}btn-success{% else %}btn-danger{% endif %}" type="submit">{% if account.is_blocked %}Activate{% else %}Block{% endif %}</button></form></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5"><div class="table-empty"><span class="empty-small-icon" aria-hidden="true">◇</span><strong>No organizers registered yet.</strong><span>Organizer accounts will appear here after registration.</span></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
